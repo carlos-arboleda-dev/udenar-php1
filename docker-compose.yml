@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+
+  # ── Contenedor PHP + Apache ──────────────────────────
+  php:
+    build: .
+    container_name: udenar_php
+    ports:
+      - "8080:80"        # accedes en http://localhost:8080
+    volumes:
+      - .:/var/www/html  # tu carpeta del proyecto se monta aquí
+    depends_on:
+      - db
+    networks:
+      - udenar_network
+
+  # ── Contenedor MySQL ─────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: udenar_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: viajes
+      MYSQL_USER: nuevo
+      MYSQL_PASSWORD: nuevo123
+    ports:
+      - "3307:3306"      # puerto 3307 para no chocar con XAMPP
+    volumes:
+      - db_data:/var/lib/mysql          # datos persistentes
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # crea tablas al iniciar
+    networks:
+      - udenar_network
+
+  # ── phpMyAdmin (opcional pero útil) ──────────────────
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: udenar_phpmyadmin
+    restart: always
+    ports:
+      - "8081:80"        # accedes en http://localhost:8081
+    environment:
+      PMA_HOST: db
+      PMA_USER: nuevo
+      PMA_PASSWORD: nuevo123
+    depends_on:
+      - db
+    networks:
+      - udenar_network
+
+volumes:
+  db_data:
+
+networks:
+  udenar_network:
+    driver: bridge
