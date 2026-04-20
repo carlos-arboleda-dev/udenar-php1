@@ -4,16 +4,35 @@ services:
 
   # ── Contenedor PHP + Apache ──────────────────────────
   php:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: udenar_php
     ports:
-      - "8080:80"        # accedes en http://localhost:8080
+      - "8080:80"
     volumes:
-      - .:/var/www/html  # tu carpeta del proyecto se monta aquí
+      - .:/var/www/html
     depends_on:
       - db
     networks:
       - udenar_network
+
+  # ── Contenedor Django ─────────────────────────────────
+  django:
+    build:
+      context: ./django_app
+      dockerfile: Dockerfile
+    container_name: udenar_django
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./django_app:/app
+    depends_on:
+      - db
+    networks:
+      - udenar_network
+    environment:
+      - DJANGO_SETTINGS_MODULE=core.settings
 
   # ── Contenedor MySQL ─────────────────────────────────
   db:
@@ -26,20 +45,20 @@ services:
       MYSQL_USER: nuevo
       MYSQL_PASSWORD: nuevo123
     ports:
-      - "3307:3306"      # puerto 3307 para no chocar con XAMPP
+      - "3307:3306"
     volumes:
-      - db_data:/var/lib/mysql          # datos persistentes
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # crea tablas al iniciar
+      - db_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - udenar_network
 
-  # ── phpMyAdmin (opcional pero útil) ──────────────────
+  # ── phpMyAdmin ────────────────────────────────────────
   phpmyadmin:
     image: phpmyadmin:latest
     container_name: udenar_phpmyadmin
     restart: always
     ports:
-      - "8081:80"        # accedes en http://localhost:8081
+      - "8081:80"
     environment:
       PMA_HOST: db
       PMA_USER: nuevo
